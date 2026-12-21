@@ -20,3 +20,21 @@ export interface ApiEnvelope<T> {
   data: T;
   meta?: PaginationMeta;
 }
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  provider: "credentials" | "google";
+  profileImage: string | null;
+  phone: string | null;
+  bio: string | null;
+  isComplianceAdmin: boolean;
+  createdAt: string;
+}
+
+export interface AuthSession {
+  user: PublicUser;
+  csrfToken: string;
+}

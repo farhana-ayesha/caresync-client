@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
+import { AuthProvider } from "@/components/auth-provider";
 
 function AppToaster() {
   const { resolvedTheme } = useTheme();
@@ -22,6 +23,7 @@ function AppToaster() {
  * Client-side providers shared by the whole app:
  * - next-themes for light/dark mode (class strategy)
  * - React Query for server data fetching and caching
+ * - AuthProvider for the logged-in user
  * - Sonner for toast notifications
  *
  * `nonce` lets next-themes' small inline theme script pass the strict CSP.
@@ -55,8 +57,10 @@ export function Providers({
       nonce={nonce}
     >
       <QueryClientProvider client={queryClient}>
-        {children}
-        <AppToaster />
+        <AuthProvider>
+          {children}
+          <AppToaster />
+        </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
   );
