@@ -42,6 +42,48 @@ export function formatTime(time: string): string {
   return `${displayHour}:${minute} ${suffix}`;
 }
 
+/**
+ * Formats an instant (ISO string or Date) in Bangladesh time, e.g.
+ * "21 Dec 2026, 4:45 PM".
+ */
+export function formatDateTime(input: string | Date): string {
+  const date = typeof input === "string" ? new Date(input) : input;
+  return date.toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Dhaka",
+  });
+}
+
+/** Short calendar pieces for a "YYYY-MM-DD" date, e.g. { weekday: "Mon", day: "22", month: "Dec" }. */
+export function getSlotDateParts(dateString: string): {
+  weekday: string;
+  day: string;
+  month: string;
+  monthLong: string;
+  year: string;
+} {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1));
+  return {
+    weekday: date.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
+    day: date.toLocaleDateString("en-GB", { day: "numeric", timeZone: "UTC" }),
+    month: date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }),
+    monthLong: date.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
+    year: date.toLocaleDateString("en-GB", { year: "numeric", timeZone: "UTC" }),
+  };
+}
+
+/** Formats a "YYYY-MM-DD" date as "Mon, 22 Dec 2026". */
+export function formatSlotDateShort(dateString: string): string {
+  const parts = getSlotDateParts(dateString);
+  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}`;
+}
+
 export function formatCount(value: number): string {
   return value.toLocaleString("en-US");
 }

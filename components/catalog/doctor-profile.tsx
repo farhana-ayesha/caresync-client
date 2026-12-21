@@ -14,6 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import Link from "next/link";
+import { BookingPanel } from "@/components/booking/booking-panel";
 import { RatingSummary } from "@/components/catalog/rating-summary";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -69,7 +70,7 @@ interface DoctorProfileProps {
 
 /**
  * Public doctor profile with full credentials, chamber details and the
- * booking panel. The booking panel is filled in by the appointment module.
+ * booking panel where patients pick a slot and reserve an appointment.
  */
 export function DoctorProfile({ doctorId }: DoctorProfileProps) {
   const doctorQuery = useQuery({
@@ -329,45 +330,7 @@ export function DoctorProfile({ doctorId }: DoctorProfileProps) {
         </div>
       </div>
 
-      {/* The slot picker and payment flow are added by the booking module. */}
-      <section id="booking" className="scroll-mt-24" aria-labelledby="booking-heading">
-        <Card>
-          <CardHeader>
-            <CardTitle id="booking-heading" className="text-xl">
-              Book an appointment
-            </CardTitle>
-            <CardDescription>
-              Choose a consultation slot with {doctor.name}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 px-6 py-10 text-center">
-              <CalendarCheck
-                className="h-8 w-8 text-primary"
-                aria-hidden="true"
-              />
-              <p className="mt-3 text-sm font-medium text-foreground">
-                Online slot booking is being set up
-              </p>
-              <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                Consultation schedules for {doctor.name} are not open yet.
-                Please check back shortly or contact our support team for help
-                booking an appointment.
-              </p>
-              <Link
-                href="/contact"
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "sm",
-                  className: "mt-4",
-                })}
-              >
-                Contact support
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
+      <BookingPanel doctor={doctor} />
     </div>
   );
 }
