@@ -11,7 +11,9 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  CircleExclamationPoint,
   Clock,
+  CreditCard,
   LoaderCircle,
   MapPin,
   Search,
@@ -25,6 +27,7 @@ import { toast } from "sonner";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { useAuth } from "@/components/auth-provider";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { PaymentHistory } from "@/components/payments/payment-history";
 import { RoleBadge } from "@/components/role-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -32,6 +35,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api";
 import { appointmentsApi } from "@/lib/appointments-api";
 import {
   appointmentModeLabels,
@@ -46,6 +50,7 @@ import {
   getSlotDateParts,
 } from "@/lib/format";
 import { getFormErrorDetails } from "@/lib/form-errors";
+import { paymentsApi } from "@/lib/payments-api";
 import { cn } from "@/lib/utils";
 import type { AppointmentScope, PublicAppointment } from "@/types/appointments";
 
@@ -73,18 +78,24 @@ interface AppointmentCardProps {
   appointment: PublicAppointment;
   confirming: boolean;
   cancelling: boolean;
+  paying: boolean;
+  paymentError: string | null;
   onAskCancel: () => void;
   onDismissCancel: () => void;
   onConfirmCancel: () => void;
+  onPay: () => void;
 }
 
 function AppointmentCard({
   appointment,
   confirming,
   cancelling,
+  paying,
+  paymentError,
   onAskCancel,
   onDismissCancel,
   onConfirmCancel,
+  onPay,
 }: AppointmentCardProps) {
   const parts = getSlotDateParts(appointment.date);
   const doctor = appointment.doctor;
@@ -198,6 +209,19 @@ function AppointmentCard({
           </p>
         ) : null}
 
+        {paymentError ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          >
+            <CircleExclamationPoint
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{paymentError}</span>
+          </p>
+        ) : null}
+
         {isCancelled ? (
           <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">
@@ -231,10 +255,27 @@ function AppointmentCard({
               </Link>
               {isPending ? (
                 <Button
+                  size="sm"
+                  onClick={onPay}
+                  disabled={paying || cancelling || confirming}
+                >
+                  {paying ? (
+                    <LoaderCircle
+                      className="h-3.5 w-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {paying ? "Redirecting to payment..." : "Pay now"}
+                </Button>
+              ) : null}
+              {isPending ? (
+                <Button
                   variant="outline"
                   size="sm"
                   onClick={onAskCancel}
-                  disabled={cancelling}
+                  disabled={cancelling || paying}
                 >
                   Cancel appointment
                 </Button>
@@ -258,7 +299,7 @@ function AppointmentCard({
                 variant="outline"
                 size="sm"
                 onClick={onDismissCancel}
-                disabled={cancelling}
+                disabled={cancelling || paying}
               >
                 Keep appointment
               </Button>
@@ -266,7 +307,7 @@ function AppointmentCard({
                 variant="destructive"
                 size="sm"
                 onClick={onConfirmCancel}
-                disabled={cancelling}
+                disabled={cancelling || paying}
               >
                 {cancelling ? (
                   <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -287,6 +328,11 @@ export function PatientOverview() {
   const [scope, setScope] = useState<AppointmentScope>("upcoming");
   const [page, setPage] = useState(1);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  /** Inline error for the appointment the patient last tried to pay. */
+  const [paymentError, setPaymentError] = useState<{
+    appointmentId: string;
+    message: string;
+  } | null>(null);
 
   const appointmentsQuery = useQuery({
     queryKey: ["appointments", "patient", scope, page],
@@ -299,10 +345,12 @@ export function PatientOverview() {
     mutationFn: (appointmentId: string) => appointmentsApi.cancel(appointmentId),
     onSuccess: () => {
       setConfirmingId(null);
+      setPaymentError(null);
       toast.success("Appointment cancelled", {
         description: "The slot has been released for other patients.",
       });
       void queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
       void queryClient.invalidateQueries({ queryKey: ["doctor-slots"] });
     },
     onError: (error) => {
@@ -311,6 +359,39 @@ export function PatientOverview() {
       // The hold may have just expired or the status changed; refresh.
       void queryClient.invalidateQueries({ queryKey: ["appointments"] });
       void queryClient.invalidateQueries({ queryKey: ["doctor-slots"] });
+    },
+  });
+
+  const payMutation = useMutation({
+    mutationFn: (appointmentId: string) => paymentsApi.initiate(appointmentId),
+    onMutate: () => {
+      setPaymentError(null);
+    },
+    onSuccess: (result) => {
+      toast.info("Redirecting to secure payment", {
+        description:
+          "Complete the payment on the SSLCommerz page. Your slot stays held while you pay.",
+      });
+      // Full-page navigation to the hosted checkout; the mutation stays
+      // pending so the button keeps its "Redirecting..." label until then.
+      window.location.assign(result.gatewayUrl);
+    },
+    onError: (error, appointmentId) => {
+      const message = getFormErrorDetails(error).message;
+      setPaymentError({ appointmentId, message });
+      toast.error(message);
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          // Session expired: ask the auth provider to re-check the user.
+          void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+        }
+        if (error.status === 404 || error.status === 409) {
+          // The appointment, hold or payment status changed; refresh everything.
+          void queryClient.invalidateQueries({ queryKey: ["appointments"] });
+          void queryClient.invalidateQueries({ queryKey: ["payments"] });
+          void queryClient.invalidateQueries({ queryKey: ["doctor-slots"] });
+        }
+      }
     },
   });
 
@@ -326,6 +407,7 @@ export function PatientOverview() {
     setScope(nextScope);
     setPage(1);
     setConfirmingId(null);
+    setPaymentError(null);
   }
 
   return (
@@ -478,9 +560,19 @@ export function PatientOverview() {
                     cancelMutation.isPending &&
                     cancelMutation.variables === appointment.id
                   }
+                  paying={
+                    payMutation.isPending &&
+                    payMutation.variables === appointment.id
+                  }
+                  paymentError={
+                    paymentError?.appointmentId === appointment.id
+                      ? paymentError.message
+                      : null
+                  }
                   onAskCancel={() => setConfirmingId(appointment.id)}
                   onDismissCancel={() => setConfirmingId(null)}
                   onConfirmCancel={() => cancelMutation.mutate(appointment.id)}
+                  onPay={() => payMutation.mutate(appointment.id)}
                 />
               ))}
             </div>
@@ -526,6 +618,8 @@ export function PatientOverview() {
           </>
         )}
       </section>
+
+      <PaymentHistory />
     </div>
   );
 }
