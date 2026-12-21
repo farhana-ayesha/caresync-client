@@ -16,10 +16,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/form";
-import { dashboardPathFor } from "@/lib/auth";
+import { postAuthPath } from "@/lib/auth";
 import { getFormErrorDetails } from "@/lib/form-errors";
 
-export function LoginForm() {
+interface LoginFormProps {
+  /** Same-site path to open after login (e.g. back to a doctor's booking panel). */
+  nextPath?: string;
+}
+
+export function LoginForm({ nextPath }: LoginFormProps) {
   const { user, isLoading, login, loginWithGoogle } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -29,12 +34,12 @@ export function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
 
-  // Already logged in? Go straight to the role dashboard.
+  // Already logged in? Go straight to the intended page or role dashboard.
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace(dashboardPathFor(user.role));
+      router.replace(postAuthPath(user.role, nextPath));
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, nextPath, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +54,7 @@ export function LoginForm() {
     try {
       const loggedIn = await login({ email: email.trim(), password });
       toast.success(`Welcome back, ${loggedIn.name}`);
-      router.replace(dashboardPathFor(loggedIn.role));
+      router.replace(postAuthPath(loggedIn.role, nextPath));
     } catch (error) {
       const details = getFormErrorDetails(error);
       setErrors(details.fieldErrors);
@@ -65,7 +70,7 @@ export function LoginForm() {
     try {
       const loggedIn = await loginWithGoogle(credential);
       toast.success(`Welcome back, ${loggedIn.name}`);
-      router.replace(dashboardPathFor(loggedIn.role));
+      router.replace(postAuthPath(loggedIn.role, nextPath));
     } catch (error) {
       const details = getFormErrorDetails(error);
       setErrors(details.fieldErrors);
@@ -145,7 +150,11 @@ export function LoginForm() {
         <p className="text-center text-sm text-muted-foreground">
           New to CareSync?{" "}
           <Link
-            href="/register"
+            href={
+              nextPath
+                ? `/register?next=${encodeURIComponent(nextPath)}`
+                : "/register"
+            }
             className="font-medium text-primary hover:underline"
           >
             Create an account

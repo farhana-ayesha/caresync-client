@@ -16,7 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/form";
-import { dashboardPathFor } from "@/lib/auth";
+import { postAuthPath } from "@/lib/auth";
 import { getFormErrorDetails } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types/api";
@@ -38,7 +38,12 @@ const roleOptions: {
   },
 ];
 
-export function RegisterForm() {
+interface RegisterFormProps {
+  /** Same-site path to open after registration. */
+  nextPath?: string;
+}
+
+export function RegisterForm({ nextPath }: RegisterFormProps) {
   const { user, isLoading, register, loginWithGoogle } = useAuth();
   const router = useRouter();
 
@@ -54,9 +59,9 @@ export function RegisterForm() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace(dashboardPathFor(user.role));
+      router.replace(postAuthPath(user.role, nextPath));
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, nextPath, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +101,7 @@ export function RegisterForm() {
         profileImage: profileImage.trim() || undefined,
       });
       toast.success("Account created successfully");
-      router.replace(dashboardPathFor(created.role));
+      router.replace(postAuthPath(created.role, nextPath));
     } catch (error) {
       const details = getFormErrorDetails(error);
       setErrors(details.fieldErrors);
@@ -112,7 +117,7 @@ export function RegisterForm() {
     try {
       const loggedIn = await loginWithGoogle(credential);
       toast.success(`Welcome to CareSync, ${loggedIn.name}`);
-      router.replace(dashboardPathFor(loggedIn.role));
+      router.replace(postAuthPath(loggedIn.role, nextPath));
     } catch (error) {
       const details = getFormErrorDetails(error);
       setErrors(details.fieldErrors);
@@ -270,7 +275,9 @@ export function RegisterForm() {
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={
+              nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"
+            }
             className="font-medium text-primary hover:underline"
           >
             Login
