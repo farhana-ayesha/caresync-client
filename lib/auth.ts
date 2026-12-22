@@ -53,5 +53,5 @@ export function dashboardShortcutFor(
   if (role === "operator") {
     return { label: "Schedule Queue", href: "/dashboard/operator#queue" };
   }
-  return null;
+  return { label: "Verification Queue", href: "/dashboard/admin#verification" };
 }
