@@ -4,6 +4,7 @@ import { ClipboardList, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { OperatorProfileSection } from "@/components/dashboard/operator/doctor-profile-setup";
 import { OperatorAnalyticsSection } from "@/components/dashboard/operator/operator-analytics";
 import { PatientQueue } from "@/components/dashboard/operator/patient-queue";
 import { SlotManager } from "@/components/dashboard/operator/slot-manager";
@@ -60,6 +61,7 @@ export function OperatorOverview() {
         </Card>
       ) : null}
 
+      <OperatorProfileSection />
       <OperatorAnalyticsSection />
       <SlotManager />
       <PatientQueue />

@@ -17,6 +17,7 @@ import {
   LoaderCircle,
   Pill,
   Play,
+  Stethoscope,
   Video,
 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
@@ -24,7 +25,7 @@ import { toast } from "sonner";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { PrescriptionForm, PrescriptionSummary } from "@/components/dashboard/operator/prescription-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -570,6 +571,11 @@ export function PatientQueue() {
     setPage(1);
   }
 
+  const missingProfile =
+    appointmentsQuery.isError &&
+    appointmentsQuery.error instanceof ApiError &&
+    appointmentsQuery.error.code === "DOCTOR_PROFILE_NOT_FOUND";
+
   return (
     <section id="queue" className="scroll-mt-24 space-y-4">
       <div>
@@ -632,6 +638,31 @@ export function PatientQueue() {
             </Card>
           ))}
         </div>
+      ) : missingProfile ? (
+        <Card className="border-primary/30 bg-accent">
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                <Stethoscope className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  Set up your doctor profile to start seeing patients
+                </p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Your patient queue appears here after your doctor profile is
+                  created, approved and published with consultation slots.
+                </p>
+              </div>
+            </div>
+            <a
+              href="#profile"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Set up profile
+            </a>
+          </CardContent>
+        </Card>
       ) : appointmentsQuery.isError ? (
         <ErrorState
           title="Could not load your patient queue"

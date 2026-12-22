@@ -20,7 +20,6 @@ import {
   Trash2,
   Video,
 } from "lucide-react";
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -376,17 +375,19 @@ export function SlotManager() {
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {accessError.code === "DOCTOR_PROFILE_NOT_FOUND"
-                    ? "An administrator needs to link a doctor profile to your account before you can publish consultation slots."
+                    ? "Create your doctor profile in the section above before you can publish consultation slots."
                     : "An admin is reviewing your credentials. You can publish consultation slots as soon as your profile is approved."}
                 </p>
               </div>
             </div>
-            <Link
-              href="/profile"
+            <a
+              href="#profile"
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
-              View profile
-            </Link>
+              {accessError.code === "DOCTOR_PROFILE_NOT_FOUND"
+                ? "Set up profile"
+                : "View verification status"}
+            </a>
           </CardContent>
         </Card>
       ) : slotsQuery.isPending ? (

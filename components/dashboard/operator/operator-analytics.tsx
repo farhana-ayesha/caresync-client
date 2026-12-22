@@ -7,10 +7,12 @@ import {
   Star,
   Wallet,
 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api";
 import { analyticsApi } from "@/lib/analytics-api";
 import {
   formatCount,
@@ -159,6 +161,11 @@ export function OperatorAnalyticsSection() {
     queryFn: analyticsApi.operator,
   });
 
+  const missingProfile =
+    analyticsQuery.isError &&
+    analyticsQuery.error instanceof ApiError &&
+    analyticsQuery.error.code === "DOCTOR_PROFILE_NOT_FOUND";
+
   return (
     <section id="analytics" className="scroll-mt-24 space-y-4">
       <div>
@@ -187,6 +194,31 @@ export function OperatorAnalyticsSection() {
             </Card>
           ))}
         </div>
+      ) : missingProfile ? (
+        <Card className="border-primary/30 bg-accent">
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                <Wallet className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  Set up your doctor profile to unlock analytics
+                </p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Your earnings, appointment volume and patient ratings appear
+                  here once your doctor profile exists.
+                </p>
+              </div>
+            </div>
+            <a
+              href="#profile"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Set up profile
+            </a>
+          </CardContent>
+        </Card>
       ) : analyticsQuery.isError ? (
         <ErrorState
           title="Could not load your analytics"
