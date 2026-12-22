@@ -1,12 +1,14 @@
 "use client";
 
-import { CalendarDays, ClipboardList, Search, UserRound } from "lucide-react";
+import { ClipboardList, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { OperatorAnalyticsSection } from "@/components/dashboard/operator/operator-analytics";
+import { PatientQueue } from "@/components/dashboard/operator/patient-queue";
+import { SlotManager } from "@/components/dashboard/operator/slot-manager";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 
 export function OperatorOverview() {
   const { user } = useAuth();
@@ -15,7 +17,7 @@ export function OperatorOverview() {
   const profileIncomplete = !user.phone || !user.bio;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl space-y-10 px-4 py-10 sm:px-6">
       <DashboardHeader
         eyebrow="Operator Dashboard"
         title={`Welcome, ${user.name}`}
@@ -58,22 +60,9 @@ export function OperatorOverview() {
         </Card>
       ) : null}
 
-      <section id="queue" className="scroll-mt-24 space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          My Patients Queue
-        </h2>
-        <EmptyState
-          icon={CalendarDays}
-          title="No patients in your queue yet"
-          description="Patients who book your consultation slots will appear here, along with their symptoms, attendance and consultation notes."
-          action={
-            <Link href="/specialists" className={buttonVariants({ variant: "outline" })}>
-              <Search className="h-4 w-4" aria-hidden="true" />
-              View public catalog
-            </Link>
-          }
-        />
-      </section>
+      <OperatorAnalyticsSection />
+      <SlotManager />
+      <PatientQueue />
     </div>
   );
 }
