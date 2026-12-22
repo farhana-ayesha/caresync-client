@@ -14,6 +14,7 @@ import {
   CircleExclamationPoint,
   Clock,
   CreditCard,
+  Download,
   LoaderCircle,
   MapPin,
   Search,
@@ -27,6 +28,7 @@ import { toast } from "sonner";
 import { AppointmentStatusBadge } from "@/components/appointments/appointment-status-badge";
 import { useAuth } from "@/components/auth-provider";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { PrescriptionSummary } from "@/components/dashboard/operator/prescription-form";
 import { PaymentHistory } from "@/components/payments/payment-history";
 import { RoleBadge } from "@/components/role-badge";
 import { Badge } from "@/components/ui/badge";
@@ -79,11 +81,13 @@ interface AppointmentCardProps {
   confirming: boolean;
   cancelling: boolean;
   paying: boolean;
+  downloadingNotes: boolean;
   paymentError: string | null;
   onAskCancel: () => void;
   onDismissCancel: () => void;
   onConfirmCancel: () => void;
   onPay: () => void;
+  onDownloadNotes: () => void;
 }
 
 function AppointmentCard({
@@ -91,11 +95,13 @@ function AppointmentCard({
   confirming,
   cancelling,
   paying,
+  downloadingNotes,
   paymentError,
   onAskCancel,
   onDismissCancel,
   onConfirmCancel,
   onPay,
+  onDownloadNotes,
 }: AppointmentCardProps) {
   const parts = getSlotDateParts(appointment.date);
   const doctor = appointment.doctor;
@@ -104,6 +110,10 @@ function AppointmentCard({
     : doctor.city;
   const isPending = appointment.status === "pending";
   const isCancelled = appointment.status === "cancelled";
+  const isInProgress = appointment.status === "in-progress";
+  const hasClinicalRecord = Boolean(
+    appointment.consultationNotes || appointment.prescription
+  );
   const holdUntil = appointment.holdExpiresAt
     ? formatDateTime(appointment.holdExpiresAt)
     : null;
@@ -190,6 +200,62 @@ function AppointmentCard({
           <span className="font-medium">Symptoms: </span>
           <span className="text-muted-foreground">{appointment.symptoms}</span>
         </p>
+
+        {isInProgress ? (
+          <p className="rounded-lg border border-border bg-accent/50 px-3 py-2.5 text-sm text-foreground">
+            Your consultation is in progress. Notes and any prescription will
+            appear here as your doctor completes the visit.
+          </p>
+        ) : null}
+
+        {appointment.consultationNotes ? (
+          <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-foreground">
+                Consultation notes
+              </p>
+              {appointment.completedAt ? (
+                <span className="text-xs text-muted-foreground">
+                  Completed {formatDateTime(appointment.completedAt)}
+                </span>
+              ) : null}
+            </div>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+              {appointment.consultationNotes}
+            </p>
+          </div>
+        ) : null}
+
+        {appointment.prescription ? (
+          <PrescriptionSummary prescription={appointment.prescription} />
+        ) : null}
+
+        {hasClinicalRecord ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              Download a PDF copy of your consultation notes and prescription
+              for your records.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onDownloadNotes}
+              disabled={downloadingNotes}
+            >
+              {downloadingNotes ? (
+                <LoaderCircle
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {downloadingNotes
+                ? "Preparing PDF..."
+                : "Download notes (PDF)"}
+            </Button>
+          </div>
+        ) : null}
 
         {isPending ? (
           <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -328,6 +394,7 @@ export function PatientOverview() {
   const [scope, setScope] = useState<AppointmentScope>("upcoming");
   const [page, setPage] = useState(1);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [downloadingNotesId, setDownloadingNotesId] = useState<string | null>(null);
   /** Inline error for the appointment the patient last tried to pay. */
   const [paymentError, setPaymentError] = useState<{
     appointmentId: string;
@@ -394,6 +461,18 @@ export function PatientOverview() {
       }
     },
   });
+
+  async function handleDownloadNotes(appointmentId: string) {
+    setDownloadingNotesId(appointmentId);
+    try {
+      await appointmentsApi.downloadNotes(appointmentId);
+      toast.success("Consultation notes downloaded");
+    } catch (error) {
+      toast.error(getFormErrorDetails(error).message);
+    } finally {
+      setDownloadingNotesId(null);
+    }
+  }
 
   if (!user) return null;
 
@@ -564,6 +643,7 @@ export function PatientOverview() {
                     payMutation.isPending &&
                     payMutation.variables === appointment.id
                   }
+                  downloadingNotes={downloadingNotesId === appointment.id}
                   paymentError={
                     paymentError?.appointmentId === appointment.id
                       ? paymentError.message
@@ -573,6 +653,7 @@ export function PatientOverview() {
                   onDismissCancel={() => setConfirmingId(null)}
                   onConfirmCancel={() => cancelMutation.mutate(appointment.id)}
                   onPay={() => payMutation.mutate(appointment.id)}
+                  onDownloadNotes={() => void handleDownloadNotes(appointment.id)}
                 />
               ))}
             </div>
