@@ -30,6 +30,54 @@ export interface PublicSlot {
   mode: SlotMode;
 }
 
+export type SlotStatus = "available" | "held" | "booked";
+
+/** A slot as seen by the operator who owns it (includes live status). */
+export interface OperatorSlot extends PublicSlot {
+  status: SlotStatus;
+  lockExpiresAt: string | null;
+  createdAt: string;
+}
+
+export interface OperatorSlotInput {
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: SlotMode;
+}
+
+export type OperatorSlotPatch = Partial<OperatorSlotInput>;
+
+export type AttendanceStatus = "awaiting" | "present" | "no-show";
+
+export interface PrescriptionMedication {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions: string | null;
+}
+
+export interface Prescription {
+  medications: PrescriptionMedication[];
+  advice: string | null;
+  issuedAt: string;
+}
+
+export interface PrescriptionMedicationInput {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions?: string;
+}
+
+export interface PrescriptionInput {
+  medications: PrescriptionMedicationInput[];
+  advice?: string;
+}
+
 export interface AppointmentDoctor {
   id: string;
   name: string;
@@ -70,6 +118,12 @@ export interface PublicAppointment {
   cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  attendance: AttendanceStatus;
+  attendedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  consultationNotes: string | null;
+  prescription: Prescription | null;
   doctor: AppointmentDoctor;
   /** Only present when the treating doctor (operator) views the booking. */
   patient?: AppointmentPatient;

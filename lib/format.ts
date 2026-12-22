@@ -87,3 +87,14 @@ export function formatSlotDateShort(dateString: string): string {
 export function formatCount(value: number): string {
   return value.toLocaleString("en-US");
 }
+
+/** Formats a "YYYY-MM" month key as "January 2026". */
+export function formatMonthLabel(monthKey: string): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, 1));
+  return date.toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
