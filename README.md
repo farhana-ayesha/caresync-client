@@ -2,21 +2,18 @@
 
 Frontend for **CareSync**, a next-generation telehealth and specialist care booking platform for Bangladesh. Patients find verified specialists, inspect available consultation slots, get initial guidance from an AI Health Assistant, book in-person or online consultations and pay through SSLCommerz Sandbox. Doctors/clinics manage their profile, schedule and patient queue, and admins verify doctors and oversee users, payments and analytics.
 
-- **Live site:** https://caresync-health.vercel.app
+- **Live site:** https://caresync-client-mu.vercel.app
 - **Server repository:** `caresync-server` (Express + MongoDB REST API)
 - **Framework:** Next.js 16.5.3 (App Router), React 19, TypeScript, Tailwind CSS v4, TanStack Query, Sonner
 
-## Demo Accounts (test credentials)
+## Demo Accounts
 
-The server's `npm run seed` creates these accounts (passwords come from server environment variables; the assignment demo deployment is seeded with the values below).
+**Public demo credentials are not currently available for the live site.** Accounts on the live database use private passwords that are not published in this repository, including the admin and compliance-admin accounts. The `@1234` demo passwords shown in earlier revisions do not work in production.
 
-| Role | Email | Password | Dashboard |
-| --- | --- | --- | --- |
-| Admin | `admin@caresync.com` | `Admin@1234` | `/dashboard/admin` — overview analytics, doctor verification, users, transaction audit |
-| Operator (Doctor) | `doctor@caresync.com` | `Doctor@1234` | `/dashboard/operator` — Dr. Farhana Rahman (Cardiology) profile, analytics, schedule, patient queue |
-| Patient | `patient@caresync.com` | `Patient@1234` | `/dashboard/patient` — appointments, payment history, consultation notes |
+`npm run seed` creates demo accounts for a **local database only**, using passwords supplied through server environment variables. Do not run it against the live/production database: the seed updates existing accounts and doctor profiles, which would overwrite existing passwords and data.
 
-The seed also fills the public site with nine approved doctors across all six departments and upcoming consultation slots, so booking and the AI assistant can be tried immediately.
+- **Live site:** sign in with your own private credentials for the role you need (patient, operator or admin).
+- **Local development:** after seeding a local-only database, use the account emails and passwords configured in your local server environment (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, `SEED_PATIENT_EMAIL` / `SEED_PATIENT_PASSWORD`, `SEED_OPERATOR_EMAIL` / `SEED_OPERATOR_PASSWORD`).
 
 ## Key Features
 
@@ -82,7 +79,7 @@ The seed also fills the public site with nine approved doctors across all six de
    npm install
    ```
 
-2. Start the backend API (`../caresync-server`) on `http://localhost:5000` and seed it with `npm run seed` (see the server README for the required `.env` values).
+2. Start the backend API (`../caresync-server`) on `http://localhost:5000`. For local development only, you may seed a local database with `npm run seed` (see the server README for the required `.env` values). Never run the seed against the live/production database.
 
 3. Copy the example environment file if you need to change defaults:
 
@@ -104,7 +101,7 @@ The seed also fills the public site with nine approved doctors across all six de
 | --- | --- | --- |
 | `API_PROXY_TARGET` | No (default `http://localhost:5000`) | Backend origin used by the Next.js `/api` rewrite. Server-side only; changing it requires a restart/rebuild. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | For Google login | Google OAuth Web Client ID (must match `GOOGLE_CLIENT_ID` on the server). |
-| `NEXT_PUBLIC_SITE_URL` | Recommended | Public URL of the frontend (for example `https://caresync-health.vercel.app`). |
+| `NEXT_PUBLIC_SITE_URL` | Recommended | Public URL of the frontend (for example `https://caresync-client-mu.vercel.app`). |
 
 No secrets belong in client-side variables (anything prefixed `NEXT_PUBLIC_` is visible in the browser). The Gemini API key, database URL, JWT secret and payment credentials live only on the server.
 
@@ -173,10 +170,11 @@ next.config.ts      /api rewrite proxy and Tailwind CSS loader
 
 ## Deployment (Vercel)
 
-1. Import the `caresync-client` repository into Vercel (framework preset: Next.js; build command `npm run build`).
-2. Set environment variables: `API_PROXY_TARGET` (public origin of the deployed Express API), `NEXT_PUBLIC_SITE_URL=https://caresync-health.vercel.app` and, if Google login is enabled, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
-3. On the server, add the live origin (`https://caresync-health.vercel.app`) to `CLIENT_ORIGINS` (and set `CLIENT_URL`/`SERVER_URL` accordingly) so CORS, CSRF and payment callbacks work.
-4. All routes use the shared App Router shell and the `/api` rewrite, so reloading private routes such as `/dashboard/patient` or `/profile` keeps the session and never 404s.
+1. Import the `caresync-client` repository into Vercel (framework preset: Next.js; build command `npm run build`; production branch `master`).
+2. Set environment variables: `API_PROXY_TARGET` (origin of the existing deployed Express API currently used by the project), `NEXT_PUBLIC_SITE_URL=https://caresync-client-mu.vercel.app` and, if Google login is enabled, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Changing `API_PROXY_TARGET` requires a rebuild.
+3. On the server, add the live origin (`https://caresync-client-mu.vercel.app`) to `CLIENT_ORIGINS` and set `CLIENT_URL` accordingly; set `SERVER_URL` to the public URL of the active Render service so CORS, CSRF and payment callbacks work.
+4. Keep using the existing backend currently targeted by `API_PROXY_TARGET`; do not switch to a legacy or unrelated Render service.
+5. All routes use the shared App Router shell and the `/api` rewrite, so reloading private routes such as `/dashboard/patient` or `/profile` keeps the session and never 404s.
 
 ## License
 
